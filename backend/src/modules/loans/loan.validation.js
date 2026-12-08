@@ -1,0 +1,23 @@
+const { z } = require('zod');
+
+const createLoanSchema = z.object({
+  teacherId: z.number().int().positive('Debe seleccionar un docente válido'),
+  scheduledAt: z.string().refine((val) => !isNaN(Date.parse(val)) && new Date(val) > new Date(), {
+    message: 'La fecha y hora acordada (scheduledAt) debe ser futura',
+  }),
+  items: z.array(
+    z.object({
+      resourceId: z.number().int().positive(),
+      quantity: z.number().int().positive().default(1),
+    })
+  ).min(1, 'Debe incluir al menos un recurso en la solicitud'),
+});
+
+const resolveLoanSchema = z.object({
+  action: z.enum(['APROBAR', 'RECHAZAR'], { message: 'Acción inválida: debe ser APROBAR o RECHAZAR' }),
+});
+
+module.exports = {
+  createLoanSchema,
+  resolveLoanSchema,
+};

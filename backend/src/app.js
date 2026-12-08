@@ -5,6 +5,8 @@ const errorHandler = require('./middleware/error.middleware');
 
 const authRoutes = require('./modules/auth/auth.routes');
 const userRoutes = require('./modules/users/user.routes');
+const inventoryRoutes = require('./modules/inventory/inventory.routes');
+const loanRoutes = require('./modules/loans/loan.routes');
 
 const app = express();
 
@@ -14,6 +16,8 @@ app.use(express.json());
 // Rutas de API
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/inventory', inventoryRoutes);
+app.use('/api/loans', loanRoutes);
 
 // Ruta de health check con SELECT 1 a la base de datos
 app.get('/api/health', async (req, res, next) => {
