@@ -3,10 +3,17 @@ const cors = require('cors');
 const prisma = require('./config/prisma');
 const errorHandler = require('./middleware/error.middleware');
 
+const authRoutes = require('./modules/auth/auth.routes');
+const userRoutes = require('./modules/users/user.routes');
+
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+// Rutas de API
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
 
 // Ruta de health check con SELECT 1 a la base de datos
 app.get('/api/health', async (req, res, next) => {
