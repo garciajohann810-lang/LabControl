@@ -6,6 +6,8 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import AlumnoDashboard from './pages/AlumnoDashboard'
 import DocenteDashboard from './pages/DocenteDashboard'
+import EncargadoDashboard from './pages/EncargadoDashboard'
+import AdminDashboard from './pages/AdminDashboard'
 import NotFound from './pages/NotFound'
 
 function AppRoutes() {
@@ -28,10 +30,24 @@ function AppRoutes() {
         </ProtectedRoute>
       } />
 
+      <Route path="/encargado" element={
+        <ProtectedRoute allowedRoles={['ROLE_ENCARGADO', 'ROLE_ADMIN']}>
+          <EncargadoDashboard />
+        </ProtectedRoute>
+      } />
+
+      <Route path="/admin" element={
+        <ProtectedRoute allowedRoles={['ROLE_ADMIN']}>
+          <AdminDashboard />
+        </ProtectedRoute>
+      } />
+
       <Route path="/" element={
         user ? (
           user.role === 'ROLE_ALUMNO' ? <Navigate to="/alumno" replace /> :
           user.role === 'ROLE_DOCENTE' ? <Navigate to="/docente" replace /> :
+          user.role === 'ROLE_ENCARGADO' ? <Navigate to="/encargado" replace /> :
+          user.role === 'ROLE_ADMIN' ? <Navigate to="/admin" replace /> :
           <Navigate to="/login" replace />
         ) : <Navigate to="/login" replace />
       } />
@@ -50,3 +66,4 @@ export default function App() {
     </BrowserRouter>
   )
 }
+
