@@ -17,4 +17,11 @@ router.patch('/:id/cancel', authenticate, authorize('ROLE_ALUMNO', 'ROLE_ADMIN')
 // LOAN-02: Aprobar o Rechazar solicitud (Docente o Admin)
 router.patch('/:id/resolve', authenticate, authorize('ROLE_DOCENTE', 'ROLE_ADMIN'), loanController.resolveLoan);
 
+// DELIV-01: Registrar entrega atómica (ROLE_ENCARGADO o ROLE_ADMIN)
+router.post('/:id/deliver', authenticate, authorize('ROLE_ENCARGADO', 'ROLE_ADMIN'), loanController.deliverLoan);
+
+// DELIV-02: Registrar devolución e incidencias (ROLE_ENCARGADO o ROLE_ADMIN)
+router.post('/:id/return', authenticate, authorize('ROLE_ENCARGADO', 'ROLE_ADMIN'), loanController.returnLoan);
+
 module.exports = router;
+

@@ -13,6 +13,7 @@ const prisma = require('../config/prisma');
  * @param {string|null} data.previousState - Estado anterior (opcional)
  * @param {string|null} data.newState - Nuevo estado (opcional)
  * @param {string|null} data.details - Detalles adicionales o JSON (opcional)
+ * @param {Object} [tx] - Cliente de transacción de Prisma opcional para rollback atómico
  */
 const logAudit = async ({
   userId = null,
@@ -23,9 +24,10 @@ const logAudit = async ({
   previousState = null,
   newState = null,
   details = null,
-}) => {
+}, tx = null) => {
   try {
-    await prisma.auditLog.create({
+    const client = tx || prisma;
+    await client.auditLog.create({
       data: {
         userId: userId ? Number(userId) : null,
         loanId: loanId ? Number(loanId) : null,
@@ -38,11 +40,13 @@ const logAudit = async ({
       },
     });
   } catch (error) {
+    // Con cliente tx el fallo de auditoría debe propagarse para revertir toda la transacción.
+    if (tx) throw error;
     console.error('Error registrando auditoría:', error);
-    // No interrumpir la transacción principal por fallo de auditoría, pero registrar en consola
   }
 };
 
 module.exports = {
   logAudit,
 };
+

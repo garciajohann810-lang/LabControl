@@ -40,9 +40,14 @@ describe('Inventory & Loan Integration Tests (INV-01, INV-02, LOAN-01, LOAN-02)'
     docenteBToken = docenteBRes.body.token;
     teacherBId = docenteBRes.body.user.id;
 
+    // Alumno nuevo por corrida: la BD de pruebas es persistente y RN-03 limita a 2 solicitudes activas
+    const alumnoEmail = `loan.alumno.${Date.now()}@labcontrol.com`;
+    await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Alumno Loans Test', email: alumnoEmail, password: 'LabControl2026*' });
     const alumnoRes = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'carlos.gomez@labcontrol.com', password: 'LabControl2026*' });
+      .send({ email: alumnoEmail, password: 'LabControl2026*' });
     alumnoToken = alumnoRes.body.token;
     studentId = alumnoRes.body.user.id;
 

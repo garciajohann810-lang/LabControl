@@ -17,7 +17,30 @@ const resolveLoanSchema = z.object({
   action: z.enum(['APROBAR', 'RECHAZAR'], { message: 'Acción inválida: debe ser APROBAR o RECHAZAR' }),
 });
 
+const deliverLoanSchema = z.object({
+  items: z.array(
+    z.object({
+      loanItemId: z.number().int().positive(),
+      serialUnitId: z.number().int().positive().optional(), // Requerido si el recurso es SERIE
+    })
+  ).min(1, 'Debe especificar los ítems a entregar'),
+});
+
+const returnLoanSchema = z.object({
+  items: z.array(
+    z.object({
+      loanItemId: z.number().int().positive(),
+      damaged: z.boolean().default(false),
+      damagedQuantity: z.number().int().nonnegative().default(0), // Para recursos por cantidad con daño parcial
+      incidentDescription: z.string().optional().nullable(),
+    })
+  ).min(1, 'Debe especificar los ítems a devolver'),
+});
+
 module.exports = {
   createLoanSchema,
   resolveLoanSchema,
+  deliverLoanSchema,
+  returnLoanSchema,
 };
+

@@ -43,8 +43,11 @@ class LoanRepository {
   }
 
   async findById(loanId) {
+    if (!loanId) return null;
+    const parsedId = Number(loanId);
+    if (isNaN(parsedId)) return null;
     return prisma.loan.findUnique({
-      where: { id: Number(loanId) },
+      where: { id: parsedId },
       include: {
         loanItems: {
           include: { resource: true, serialUnit: true },
@@ -107,6 +110,22 @@ class LoanRepository {
       },
     });
   }
+
+  // RN-04: marca VENCIDA fuera de la transacción de entrega; condicional para no pisar otro estado.
+  // Devuelve { count } (0 si la solicitud ya no estaba APROBADA).
+  async updateStatusToVencida(loanId) {
+    return prisma.loan.updateMany({
+      where: { id: Number(loanId), status: 'APROBADA' },
+      data: { status: 'VENCIDA' },
+    });
+  }
 }
 
 module.exports = new LoanRepository();
+
+
+
+
+
+
+
