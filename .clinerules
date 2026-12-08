@@ -1,0 +1,22 @@
+# Reglas permanentes para el proyecto LabControl (.clinerules)
+
+1. **Gestión Automática de Evidencias:** Todos los documentos generados (análisis, matriz de actores, arquitectura, stack, plan, informes de ejecución) deben guardarse automáticamente dentro de la carpeta `Evidencias/` de la raíz del proyecto.
+   - Nombres estándar requeridos:
+     - `ANALISIS_PROBLEMA.md`
+     - `matriz_actores.md`
+     - `PROPUESTA_ARQUITECTURA.md`
+     - `PROPUESTA_STACK.md`
+     - `PLAN_DESARROLLO.md`
+     - `INFORME_TAREA_<número>.md`
+
+2. **Uso Exclusivo de Herramientas de Edición:** Para crear o editar archivos, utilizar siempre las herramientas dedicadas de edición de archivos (`editor`), nunca comandos de PowerShell o terminal para escribir o volcar contenido de archivos.
+
+3. **Control de Correcciones:** Cuando el usuario corrija algo, actualizar el archivo correspondiente y agregar al final una sección denominada "Historial de correcciones" indicando la fecha de la modificación.
+
+4. **Restricción de Código:** No generar código ni modificar archivos del proyecto hasta que el usuario lo autorice explícitamente.
+
+5. **Desarrollo Modular y Secuencial:** Trabajar por módulos y tareas pequeñas, una a la vez, sin pasar a la siguiente sin la autorización expresa del usuario.
+
+6. **Seguridad de Credenciales:** Nunca subir credenciales a Git. Debe existir un archivo `.gitignore` que excluya `.env` y un archivo `.env.example` con valores de ejemplo genéricos.
+
+7. **Control de Git:** No realizar commits ni push sin la autorización explícita del usuario.
