@@ -1,0 +1,183 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ROLE_ADMIN
+  ROLE_ENCARGADO
+  ROLE_DOCENTE
+  ROLE_ALUMNO
+}
+
+enum ResourceType {
+  SERIE
+  CANTIDAD
+}
+
+enum UnitStatus {
+  DISPONIBLE
+  PRESTADO
+  DANADO
+  MANTENIMIENTO
+  BAJA
+}
+
+enum LoanStatus {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  CANCELADA
+  ENTREGADA
+  VENCIDA
+  DEVUELTA
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(100)
+  email        String    @unique @db.VarChar(150)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  role         Role      @default(ROLE_ALUMNO)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  loansAsStudent Loan[]     @relation("StudentLoans")
+  loansAsTeacher Loan[]     @relation("TeacherLoans")
+  incidents      Incident[]
+  auditLogs      AuditLog[]
+
+  @@map("users")
+}
+
+model Resource {
+  id               Int          @id @default(autoincrement())
+  name             String       @db.VarChar(150)
+  category         String?      @db.VarChar(100)
+  description      String?      @db.Text
+  type             ResourceType
+  active           Boolean      @default(true)
+  stockTotal       Int          @default(0) @map("stock_total")
+  stockAvailable   Int          @default(0) @map("stock_available")
+  stockDamaged     Int          @default(0) @map("stock_damaged")
+  stockMaintenance Int          @default(0) @map("stock_maintenance")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  serialUnits      SerialUnit[]
+  loanItems        LoanItem[]
+  incidents        Incident[]
+
+  @@map("resources")
+}
+
+model SerialUnit {
+  id           Int        @id @default(autoincrement())
+  resourceId   Int        @map("resource_id")
+  serialNumber String     @unique @map("serial_number") @db.VarChar(100)
+  status       UnitStatus @default(DISPONIBLE)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  resource     Resource   @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  loanItems    LoanItem[]
+  incidents    Incident[]
+
+  @@index([resourceId])
+  @@index([status])
+  @@map("serial_units")
+}
+
+model Loan {
+  id           Int        @id @default(autoincrement())
+  studentId    Int        @map("student_id")
+  teacherId    Int        @map("teacher_id")
+  status       LoanStatus @default(PENDIENTE)
+  loanDate     DateTime   @default(now()) @map("loan_date")
+  scheduledAt  DateTime   @map("scheduled_at")
+  deliveredAt  DateTime?  @map("delivered_at")
+  dueDate      DateTime?  @map("due_date")
+  returnedAt   DateTime?  @map("returned_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  student      User       @relation("StudentLoans", fields: [studentId], references: [id], onDelete: Restrict)
+  teacher      User       @relation("TeacherLoans", fields: [teacherId], references: [id], onDelete: Restrict)
+  loanItems    LoanItem[]
+  incidents    Incident[]
+  auditLogs    AuditLog[]
+
+  @@index([studentId])
+  @@index([teacherId])
+  @@index([status])
+  @@map("loans")
+}
+
+model LoanItem {
+  id           Int         @id @default(autoincrement())
+  loanId       Int         @map("loan_id")
+  resourceId   Int         @map("resource_id")
+  serialUnitId Int?        @map("serial_unit_id")
+  quantity     Int         @default(1)
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  loan         Loan        @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  resource     Resource    @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  serialUnit   SerialUnit? @relation(fields: [serialUnitId], references: [id], onDelete: Restrict)
+
+  @@index([loanId])
+  @@index([resourceId])
+  @@index([serialUnitId])
+  @@map("loan_items")
+}
+
+model Incident {
+  id           Int         @id @default(autoincrement())
+  loanId       Int         @map("loan_id")
+  resourceId   Int         @map("resource_id")
+  serialUnitId Int?        @map("serial_unit_id")
+  quantity     Int         @default(1)
+  reportedById Int         @map("reported_by_id")
+  description  String      @db.Text
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  loan         Loan        @relation(fields: [loanId], references: [id], onDelete: Restrict)
+  resource     Resource    @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  serialUnit   SerialUnit? @relation(fields: [serialUnitId], references: [id], onDelete: Restrict)
+  reportedBy   User        @relation(fields: [reportedById], references: [id], onDelete: Restrict)
+
+  @@index([loanId])
+  @@index([resourceId])
+  @@index([serialUnitId])
+  @@index([reportedById])
+  @@map("incidents")
+}
+
+model AuditLog {
+  id           Int       @id @default(autoincrement())
+  userId       Int?      @map("user_id")
+  loanId       Int?      @map("loan_id")
+  action       String    @db.VarChar(100)
+  targetTable  String    @map("target_table") @db.VarChar(100)
+  targetId     Int?      @map("target_id")
+  previousState String?  @map("previous_state") @db.VarChar(50)
+  newState     String?   @map("new_state") @db.VarChar(50)
+  details      String?   @db.Text
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user         User?     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  loan         Loan?     @relation(fields: [loanId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([loanId])
+  @@index([action])
+  @@map("audit_logs")
+}
+
