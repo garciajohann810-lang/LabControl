@@ -1,10 +1,10 @@
 # Dependencias
 node_modules/
 
-# Entorno y credenciales (nunca subir .env)
+# Entorno y credenciales (nunca subir .env o .env.* salvo .env.example)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Compilación y builds
 dist/
