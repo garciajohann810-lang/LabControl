@@ -1,3 +1,130 @@
+# Plan de Desarrollo — LabControl
+
+Basado en `ANALISIS_PROBLEMA.md`, `matriz_actores.md`, `PROPUESTA_ARQUITECTURA.md` y `PROPUESTA_STACK.md`.
+
+**Base de datos:** MySQL en XAMPP, `127.0.0.1:3307`, usuario `root` sin contraseña, bases `labcontrol_db` (desarrollo) y `labcontrol_test` (pruebas). Las credenciales viven solo en `.env`; en el repositorio solo se sube `.env.example`.
+
+**Reglas de trabajo (GOV-01):** una tarea a la vez, sin avanzar sin autorización. Cada tarea termina con un informe en `Evidencias/INFORME_TAREA_<id>.md`. Antes de instalar dependencias se verifica la versión vigente en su documentación oficial (sobre todo Prisma). Las rutas se escriben relativas a la raíz de `LabControl`.
+
+## Fase 1: Configuración y arranque del backend
+
+### CONF-01 Estructura inicial
+- **Descripción:** crear `backend/` y `frontend/`, `.gitignore` (node_modules, .env, dist, build) y actualizar `README.md`.
+- **Archivos:** `.gitignore`, `README.md`.
+- **Depende de:** ninguna.
+- **Resultado:** carpetas listas para código.
+- **Terminada cuando:** la estructura existe y `git status` no muestra archivos sensibles.
+- **Pruebas:** crear un `.env` de prueba y verificar que Git lo ignora.
+
+### CONF-02 Variables de entorno y conexión
+- **Descripción:** crear `.env.example` (backend y frontend) y `.env` del backend con `DATABASE_URL` hacia `127.0.0.1:3307/labcontrol_db`. Crear las bases `labcontrol_db` y `labcontrol_test` si no existen.
+- **Archivos:** `backend/.env.example`, `backend/.env`, `frontend/.env.example`.
+- **Depende de:** CONF-01.
+- **Resultado:** configuración local lista.
+- **Terminada cuando:** `.env.example` no tiene datos reales y `.env` tiene la conexión correcta.
+- **Pruebas:** conexión a MySQL en el puerto 3307 con un script o con Workbench.
+
+### DB-01 Versiones y dependencias del backend
+- **Descripción:** consultar la documentación oficial, fijar versiones e inicializar `package.json` (express, dotenv, cors, jsonwebtoken, bcryptjs, prisma, @prisma/client, una librería de validación, jest, supertest).
+- **Archivos:** `backend/package.json`.
+- **Depende de:** CONF-02.
+- **Resultado:** dependencias instaladas y fijadas.
+- **Terminada cuando:** `npm install` termina sin conflictos.
+- **Pruebas:** `npm install` y `npm ls`.
+
+### BACK-01 Arranque del backend
+- **Descripción:** Express base, singleton de Prisma, carga de `.env`, CORS, manejador global de errores y `GET /api/health`.
+- **Archivos:** `backend/src/app.js`, `server.js`, `config/prisma.js`, `middleware/error.middleware.js`.
+- **Depende de:** DB-01.
+- **Resultado:** servidor corriendo y respondiendo.
+- **Terminada cuando:** `/api/health` responde 200 con conexión activa a MySQL.
+- **Pruebas:** GET a `/api/health` con curl o Postman.
+
+## Fase 2: Base de datos, pruebas y datos iniciales
+
+### DB-02 Esquema Prisma
+- **Descripción:** modelar:
+  - `users` (nombre, email, password_hash, rol `ROLE_ADMIN`, `ROLE_ENCARGADO`, `ROLE_DOCENTE`, `ROLE_ALUMNO`, activo).
+  - `resources` (nombre, categoría, descripción, tipo `SERIALIZADO` o `CANTIDAD`, activo). Para tipo cantidad: `stock_total`, `stock_disponible`, `stock_danado`, `stock_mantenimiento`.
+  - `serial_units` (resource_id, serial_number, estado por unidad: `DISPONIBLE`, `PRESTADO`, `DANADO`, `EN_MANTENIMIENTO`, `DE_BAJA`).
+  - `loans` (student_id, teacher_id, estado `PENDIENTE`, `APROBADA`, `RECHAZADA`, `ENTREGADA`, `DEVUELTA`, `VENCIDA`, `CANCELADA`, fecha_solicitud, fecha_acordada, fecha_entrega, fecha_devolucion).
+  - `loan_items` (loan_id, resource_id, cantidad, serial_unit_id opcional que asigna el Encargado al entregar).
+  - `incidents` (loan_id, resource_id, serial_unit_id, cantidad, descripción, reportado_por, fecha).
+  - `audit_logs` (user_id, acción, tipo de entidad, id de entidad, estado anterior, estado nuevo, fecha).
+  - Manejo de daños en recursos por cantidad: el Encargado mueve unidades de `stock_disponible` a `stock_danado`; luego a `stock_mantenimiento`, de vuelta a `stock_disponible` o de baja (reduce `stock_total`). Los recursos serializados llevan el estado solo por unidad.
+- **Archivos:** `backend/prisma/schema.prisma`.
+- **Depende de:** BACK-01.
+- **Resultado:** modelo fiel al análisis y a la matriz.
+- **Terminada cuando:** `npx prisma validate` sin errores y migración inicial aplicada en `labcontrol_db` y `labcontrol_test`.
+- **Pruebas:** revisar tablas, columnas y llaves foráneas en Workbench.
+
+### TEST-ENV-01 Entorno de pruebas
+- **Descripción:** configurar Jest y Supertest con `.env.test` apuntando a `labcontrol_test`.
+- **Archivos:** `backend/.env.test`, `backend/jest.config.js`, scripts de `package.json`.
+- **Depende de:** DB-02.
+- **Resultado:** pruebas aisladas de los datos de desarrollo.
+- **Terminada cuando:** `npm test` corre una prueba de salud contra `labcontrol_test`.
+- **Pruebas:** `npm test`.
+
+### DB-SEED-01 Datos iniciales
+- **Descripción:** `prisma/seed.js` con un Administrador, un Docente, un Encargado y un Alumno (contraseñas con hash) y recursos de ejemplo (con serie y por cantidad). Las credenciales de uso local se documentan solo en el `README.md`.
+- **Archivos:** `backend/prisma/seed.js`, `package.json`, `README.md`.
+- **Depende de:** DB-02.
+- **Resultado:** base lista para operar.
+- **Terminada cuando:** `npx prisma db seed` termina bien y los registros se ven en Workbench.
+- **Pruebas:** login en Postman con los 4 roles una vez hecho AUTH-01.
+
+## Fase 3: Autenticación y usuarios
+
+### AUTH-01 Registro y login
+- **Descripción:** registro público que crea siempre `ROLE_ALUMNO`; login con bcryptjs y JWT con expiración corta y rol en el payload.
+- **Archivos:** `backend/src/modules/auth/` (repository, service, controller, routes).
+- **Depende de:** BACK-01, DB-02.
+- **Resultado:** `POST /api/auth/register` y `POST /api/auth/login`.
+- **Terminada cuando:** contraseñas con hash y registro público solo crea alumnos (aunque se envíe otro rol en el cuerpo).
+- **Pruebas:** registro y login correctos e incorrectos; intento de registrarse con rol de administrador.
+
+### AUTH-02 Middleware de JWT y roles
+- **Descripción:** `verifyToken` y `authorizeRoles(...)`.
+- **Archivos:** `backend/src/middleware/auth.middleware.js`, `role.middleware.js`.
+- **Depende de:** AUTH-01.
+- **Resultado:** rutas protegidas con 401 sin token y 403 sin permiso.
+- **Terminada cuando:** una ruta de prueba responde distinto según el rol.
+- **Pruebas:** ruta de administrador con token de alumno debe devolver 403.
+
+### USER-01 CRUD de usuarios (Administrador)
+- **Descripción:** alta, edición, baja y cambio de rol por `ROLE_ADMIN`.
+- **Archivos:** `backend/src/modules/users/` (repository, service, controller, routes).
+- **Depende de:** AUTH-02.
+- **Resultado:** gestión completa de usuarios.
+- **Terminada cuando:** solo el Administrador accede y puede crear docentes, encargados y administradores.
+- **Pruebas:** permisos cruzados con los 4 roles.
+
+### USER-02 Listado de docentes
+- **Descripción:** `GET /api/users/teachers`, accesible al Alumno, solo con docentes activos y datos mínimos (id y nombre).
+- **Archivos:** archivos de `users`.
+- **Depende de:** AUTH-02.
+- **Resultado:** el alumno puede elegir docente (RN-01).
+- **Terminada cuando:** la respuesta no expone correo ni contraseña.
+- **Pruebas:** GET con token de alumno.
+
+## Fase 4: Inventario
+
+### INV-01 CRUD de recursos y auditoría compartida
+- **Descripción:** alta, edición, baja lógica y consulta del catálogo de recursos con serie y por cantidad, con disponibilidad. Incluye el servicio compartido de auditoría (`audit.service.js`) que registra en `audit_logs` cada cambio de estado, para que lo usen todos los módulos.
+- **Archivos:** `backend/src/modules/inventory/`, `backend/src/shared/audit.service.js`.
+- **Depende de:** USER-01.
+- **Resultado:** catálogo con disponibilidad; CRUD solo para `ROLE_ADMIN`, consulta para los demás roles.
+- **Terminada cuando:** se crean laptops con serie y cables por cantidad y la disponibilidad es correcta.
+- **Pruebas:** crear ambos tipos y consultar como cada rol.
+
+### INV-02 Estados de recursos
+- **Descripción:** transiciones por unidad o por cantidad (el endpoint recibe la cantidad cuando el recurso es por cantidad): Dañado a En mantenimiento y En mantenimiento a Disponible (Encargado o Administrador); a De baja (solo Administrador, excepto Prestado). Registra cada cambio en `audit_logs`.
+- **Archivos:** archivos de `inventory`.
+- **Depende de:** INV-01.
+- **Resultado:** control de mantenimiento y baja con los permisos de la matriz.
+- **Terminada cuando:** el Encargado no puede dar de baja y el Administrador sí.
+- **Pruebas:** transiciones válidas e inválidas con roles autorizados y no autorizados.
 
 ## Fase 5: Solicitudes y préstamos
 
