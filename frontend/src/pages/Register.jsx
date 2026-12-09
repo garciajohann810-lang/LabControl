@@ -6,7 +6,6 @@ export default function Register() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState('ROLE_ALUMNO')
   const [error, setError] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
   const [loading, setLoading] = useState(false)
@@ -18,7 +17,7 @@ export default function Register() {
     setError('')
     setSuccessMsg('')
     setLoading(true)
-    const res = await register(name, email, password, role)
+    const res = await register(name, email, password, 'ROLE_ALUMNO')
     setLoading(false)
     if (res.success) {
       setSuccessMsg('Registro exitoso. Redirigiendo al login...')
@@ -90,22 +89,6 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700">Rol</label>
-              <div className="mt-1">
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                >
-                  <option value="ROLE_ALUMNO">Alumno</option>
-                  <option value="ROLE_DOCENTE">Docente</option>
-                  <option value="ROLE_ENCARGADO">Encargado</option>
-                  <option value="ROLE_ADMIN">Administrador</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
               <button
                 type="submit"
                 disabled={loading}
@@ -120,3 +103,4 @@ export default function Register() {
     </div>
   )
 }
+

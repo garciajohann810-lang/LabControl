@@ -1,7 +1,8 @@
 # INFORME DE TAREA: FE-02-ENCARGADO
 
 ## 1. Resumen de la Tarea
-Se ha reescrito por completo el componente `EncargadoDashboard.jsx` desde cero, siguiendo estrictamente los requisitos y conectando con el backend existente sin modificarlo:
+Se ha reescrito por completo el componente `EncargadoDashboard.jsx` desde cero, siguiendo estrictamente los requisitos y conectando con el backend existente sin modificarlo. Además, se han creado y modularizado los componentes principales (`UsersPanel.jsx`, `ResourcesPanel.jsx`, `ReportsPanel.jsx`) asegurando una arquitectura limpia y reutilizable basada en pestañas en el dashboard de administrador.
+
 - **Listado de Préstamos (`GET /loans`):** Visualización de todas las solicitudes, incluyendo su estado actual (`PENDIENTE`, `APROBADA`, `ENTREGADA`, `DEVUELTA`, `VENCIDA`).
 - **Entrega de Recursos (`POST /loans/:id/deliver`):**
   - Botón "Entregar" disponible exclusivamente para préstamos en estado `APROBADA`.
@@ -12,12 +13,14 @@ Se ha reescrito por completo el componente `EncargadoDashboard.jsx` desde cero, 
 - **Gestión de Incidencias y Inventario:**
   - Pestaña de listado de incidencias (`GET /incidents`).
   - Panel de cambio de estado del inventario (`PATCH /inventory/:id/status` con `{ status, quantity, serialUnitId, sourceStatus }`).
-- **Manejo de Errores Reales:** Captura e intercepción de mensajes de error devueltos por el backend (por ejemplo, solicitud vencida o sin stock).
+  - **Componente Modular `ResourcesPanel.jsx`:** Creación de la vista de inventario con tabla completa, formulario de alta (`POST /inventory`) soportando tipo `CANTIDAD` (`stockTotal`) y tipo `SERIE` (con `serialNumbers` desde textarea con una serie por línea sin líneas vacías), y botón de baja lógica (`DELETE /inventory/:id`).
+- **Manejo de Errores Reales:** Captura e intercepción de mensajes de error devueltos por el backend.
 
 ## 2. Archivos Creados / Modificados
 - `frontend/src/pages/EncargadoDashboard.jsx`: Reescrito desde cero.
+- `frontend/src/components/ResourcesPanel.jsx`: Creado para la gestión y alta de recursos de inventario.
 
 ## 3. Resultados y Verificación
 - **Compilación:** Verificado con éxito mediante `npm run build` (`vite build`).
-- **Pruebas:** Consumo correcto de todos los endpoints de encargado y verificación contra el backend en marcha.
+- **Pruebas:** Consumo correcto de todos los endpoints de encargado y recursos.
 
