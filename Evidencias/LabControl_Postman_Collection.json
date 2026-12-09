@@ -1,0 +1,213 @@
+{
+  "info": {
+    "name": "LabControl API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api" },
+    { "key": "adminEmail", "value": "admin@lab.com" },
+    { "key": "adminPassword", "value": "Admin123*" },
+    { "key": "studentEmail", "value": "alumno@lab.com" },
+    { "key": "studentPassword", "value": "Alumno123*" },
+    { "key": "teacherEmail", "value": "docente@lab.com" },
+    { "key": "teacherPassword", "value": "Docente123*" },
+    { "key": "staffEmail", "value": "encargado@lab.com" },
+    { "key": "staffPassword", "value": "Encargado123*" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01. Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Register Student",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nuevo Alumno\",\n  \"email\": \"nuevo.alumno@lab.com\",\n  \"password\": \"Password123*\",\n  \"role\": \"ROLE_ALUMNO\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Inventory",
+      "item": [
+        {
+          "name": "Get Inventory",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inventory",
+              "host": ["{{baseUrl}}"],
+              "path": ["inventory"]
+            }
+          }
+        },
+        {
+          "name": "Create Resource (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Osciloscopio Digital\",\n  \"type\": \"EQUIPO\",\n  \"category\": \"Medicion\",\n  \"trackingType\": \"CANTIDAD\",\n  \"totalStock\": 10,\n  \"location\": \"Lab 1\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/inventory",
+              "host": ["{{baseUrl}}"],
+              "path": ["inventory"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Loans & Deliveries",
+      "item": [
+        {
+          "name": "Create Loan Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teacherId\": 3,\n  \"scheduledAt\": \"2026-12-10T10:00:00Z\",\n  \"items\": [\n    {\n      \"resourceId\": 1,\n      \"quantity\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/loans",
+              "host": ["{{baseUrl}}"],
+              "path": ["loans"]
+            }
+          }
+        },
+        {
+          "name": "Get Loans",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loans",
+              "host": ["{{baseUrl}}"],
+              "path": ["loans"]
+            }
+          }
+        },
+        {
+          "name": "Resolve Loan (Teacher Approve/Reject)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"APROBADA\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/loans/1/resolve",
+              "host": ["{{baseUrl}}"],
+              "path": ["loans", "1", "resolve"]
+            }
+          }
+        },
+        {
+          "name": "Deliver Loan (Staff)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serialUnitsMap\": {}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/loans/1/deliver",
+              "host": ["{{baseUrl}}"],
+              "path": ["loans", "1", "deliver"]
+            }
+          }
+        },
+        {
+          "name": "Return Loan / Incident (Staff)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"damages\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/loans/1/return",
+              "host": ["{{baseUrl}}"],
+              "path": ["loans", "1", "return"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Reports",
+      "item": [
+        {
+          "name": "Get Reports & History",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reports",
+              "host": ["{{baseUrl}}"],
+              "path": ["reports"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

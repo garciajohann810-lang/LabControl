@@ -19,6 +19,8 @@ export default function Login() {
     if (res.success) {
       if (res.user.role === 'ROLE_ALUMNO') navigate('/alumno')
       else if (res.user.role === 'ROLE_DOCENTE') navigate('/docente')
+      else if (res.user.role === 'ROLE_ENCARGADO') navigate('/encargado')
+      else if (res.user.role === 'ROLE_ADMIN') navigate('/admin')
       else navigate('/login')
     } else {
       setError(res.message)

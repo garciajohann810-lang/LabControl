@@ -21,7 +21,12 @@ async function request(endpoint, options = {}) {
     config.body = JSON.stringify(config.body)
   }
 
-  const response = await fetch(`${API_BASE}${endpoint}`, config)
+  let response
+  try {
+    response = await fetch(`${API_BASE}${endpoint}`, config)
+  } catch (networkError) {
+    throw new Error('Error de conexión con el servidor')
+  }
 
   if (response.status === 401) {
     localStorage.removeItem('token')
@@ -30,12 +35,16 @@ async function request(endpoint, options = {}) {
       window.location.href = '/login'
     }
     const errData = await response.json().catch(() => ({}))
-    throw { response: { status: 401, data: errData } }
+    const error = new Error(errData.message || errData.error || 'No autorizado')
+    error.errors = errData.errors
+    throw error
   }
 
   if (!response.ok) {
     const errData = await response.json().catch(() => ({}))
-    throw { response: { status: response.status, data: errData } }
+    const error = new Error(errData.message || errData.error || `Error del servidor (${response.status})`)
+    error.errors = errData.errors
+    throw error
   }
 
   if (response.status === 204) {
@@ -43,6 +52,27 @@ async function request(endpoint, options = {}) {
   }
 
   return response.json()
+}
+
+export function formatZodErrors(errorsObj) {
+  if (!errorsObj) return ''
+  if (Array.isArray(errorsObj)) {
+    return errorsObj.map(e => `${e.path?.join('.') || 'campo'}: ${e.message}`).join(', ')
+  }
+  const messages = []
+  function traverse(obj, path = '') {
+    if (!obj) return
+    if (Array.isArray(obj._errors) && obj._errors.length > 0) {
+      messages.push(`${path || 'General'}: ${obj._errors.join(', ')}`)
+    }
+    for (const [key, val] of Object.entries(obj)) {
+      if (key !== '_errors' && typeof val === 'object' && val !== null) {
+        traverse(val, path ? `${path}.${key}` : key)
+      }
+    }
+  }
+  traverse(errorsObj)
+  return messages.length > 0 ? messages.join(' | ') : ''
 }
 
 const API = {

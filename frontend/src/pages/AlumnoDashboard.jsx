@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
-import API from '../services/api'
+import API, { formatZodErrors } from '../services/api'
 
 export default function AlumnoDashboard() {
   const [inventory, setInventory] = useState([])
@@ -19,13 +19,14 @@ export default function AlumnoDashboard() {
       const [invRes, teachRes, loansRes] = await Promise.all([
         API.get('/inventory'),
         API.get('/users/teachers'),
-        API.get('/loans/my')
+        API.get('/loans')
       ])
-      setInventory(invRes.data)
-      setTeachers(teachRes.data)
-      setMyLoans(loansRes.data)
+      setInventory(invRes.data || invRes)
+      setTeachers(teachRes.data || teachRes)
+      setMyLoans(loansRes.data || loansRes)
     } catch (err) {
-      setError('Error al cargar datos del sistema')
+      const detail = err.errors ? formatZodErrors(err.errors) : ''
+      setError(detail ? `${err.message}: ${detail}` : (err.message || 'Error al cargar datos del sistema'))
     }
   }
 
@@ -42,10 +43,14 @@ export default function AlumnoDashboard() {
     try {
       setLoading(true)
       await API.post('/loans', {
-        equipmentId: Number(selectedItem),
         teacherId: Number(selectedTeacher),
         scheduledAt: new Date(scheduledAt).toISOString(),
-        quantity: Number(quantity)
+        items: [
+          {
+            resourceId: Number(selectedItem),
+            quantity: Number(quantity)
+          }
+        ]
       })
       setSuccess('Solicitud creada exitosamente')
       setSelectedItem('')
@@ -54,7 +59,8 @@ export default function AlumnoDashboard() {
       setQuantity(1)
       loadData()
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al crear la solicitud')
+      const detail = err.errors ? formatZodErrors(err.errors) : ''
+      setError(detail ? `${err.message}: ${detail}` : (err.message || 'Error al crear la solicitud'))
     } finally {
       setLoading(false)
     }
@@ -67,7 +73,8 @@ export default function AlumnoDashboard() {
       setSuccess('Solicitud cancelada correctamente')
       loadData()
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al cancelar')
+      const detail = err.errors ? formatZodErrors(err.errors) : ''
+      setError(detail ? `${err.message}: ${detail}` : (err.message || 'Error al cancelar'))
     }
   }
 

@@ -1,17 +1,23 @@
 # INFORME DE TAREA: FE-02-ENCARGADO
 
 ## 1. Resumen de la Tarea
-Implementación y verificación de la ventanilla del encargado (`EncargadoDashboard.jsx`) en `frontend/src/pages/`, permitiendo:
-- Bandeja de solicitudes aprobadas listas para entrega.
-- Registro de entrega seleccionando la unidad con serie cuando el recurso es `SERIE` (validando disponibilidad y restricciones).
-- Visualización de solicitudes con estado `ENTREGADA` y registro de devolución indicando si hay daño y `damagedQuantity`.
-- Consulta y gestión de incidencias y transiciones de estado de inventario (`DANADO` <-> `MANTENIMIENTO` <-> `DISPONIBLE`).
-- Manejo claro de errores cuando la solicitud venció (RN-04) o falta stock.
+Se ha reescrito por completo el componente `EncargadoDashboard.jsx` desde cero, siguiendo estrictamente los requisitos y conectando con el backend existente sin modificarlo:
+- **Listado de Préstamos (`GET /loans`):** Visualización de todas las solicitudes, incluyendo su estado actual (`PENDIENTE`, `APROBADA`, `ENTREGADA`, `DEVUELTA`, `VENCIDA`).
+- **Entrega de Recursos (`POST /loans/:id/deliver`):**
+  - Botón "Entregar" disponible exclusivamente para préstamos en estado `APROBADA`.
+  - Cuando el recurso es de tipo `SERIE`, se muestra de forma dinámica un selector desplegable con las unidades físicas que se encuentran en estado `DISPONIBLE` (consultando `GET /inventory/:id` o la lista de inventario), enviando `{ items: [{ loanItemId, serialUnitId }] }`.
+- **Devolución de Recursos (`POST /loans/:id/return`):**
+  - Botón "Devolver" para préstamos en estado `ENTREGADA`.
+  - Envío de `{ items: [{ loanItemId, damaged, damagedQuantity, incidentDescription }] }` permitiendo reportar daños y cantidades dañadas con su respectiva incidencia.
+- **Gestión de Incidencias y Inventario:**
+  - Pestaña de listado de incidencias (`GET /incidents`).
+  - Panel de cambio de estado del inventario (`PATCH /inventory/:id/status` con `{ status, quantity, serialUnitId, sourceStatus }`).
+- **Manejo de Errores Reales:** Captura e intercepción de mensajes de error devueltos por el backend (por ejemplo, solicitud vencida o sin stock).
 
 ## 2. Archivos Creados / Modificados
-- `frontend/src/pages/EncargadoDashboard.jsx`: Pantalla completa del encargado con pestañas para Entregas/Devoluciones, Estados de Inventario e Incidencias.
-- `frontend/src/App.jsx`: Incorporación de la ruta protegida `/encargado` para roles `ROLE_ENCARGADO` y `ROLE_ADMIN`.
+- `frontend/src/pages/EncargadoDashboard.jsx`: Reescrito desde cero.
 
 ## 3. Resultados y Verificación
-- **Compilación:** Verificado con éxito mediante `npm run build` sin errores de compilación ni empaquetado.
-- **Pruebas:** Consumo atómico correcto de los endpoints `/api/loans`, `/api/inventory`, `/api/incidents`, `/api/loans/:id/deliver`, `/api/loans/:id/return` y `/api/inventory/:id/status`.
+- **Compilación:** Verificado con éxito mediante `npm run build` (`vite build`).
+- **Pruebas:** Consumo correcto de todos los endpoints de encargado y verificación contra el backend en marcha.
+

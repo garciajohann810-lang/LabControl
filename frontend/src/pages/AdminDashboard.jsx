@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
-import API from '../services/api'
+import API, { formatZodErrors } from '../services/api'
 
 export default function AdministradorDashboard() {
   const [loans, setLoans] = useState([])
@@ -9,10 +9,11 @@ export default function AdministradorDashboard() {
 
   const loadLoans = async () => {
     try {
-      const res = await API.get('/loans/teacher')
-      setLoans(res.data)
+      const res = await API.get('/loans')
+      setLoans(res.data || res)
     } catch (err) {
-      setError('Error al cargar solicitudes dirigidas a usted')
+      const detail = err.errors ? formatZodErrors(err.errors) : ''
+      setError(detail ? `${err.message}: ${detail}` : (err.message || 'Error al cargar solicitudes'))
     }
   }
 
@@ -21,24 +22,28 @@ export default function AdministradorDashboard() {
   }, [])
 
   const handleApprove = async (id) => {
+    setError('')
+    setSuccess('')
     try {
-      await API.patch(`/loans/${id}/approve`)
+      await API.patch(`/loans/${id}/resolve`, { action: 'APROBAR' })
       setSuccess(`Solicitud #${id} aprobada correctamente`)
       loadLoans()
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al aprobar la solicitud')
+      const detail = err.errors ? formatZodErrors(err.errors) : ''
+      setError(detail ? `${err.message}: ${detail}` : (err.message || 'Error al aprobar la solicitud'))
     }
   }
 
   const handleReject = async (id) => {
-    const reason = prompt('Motivo del rechazo:')
-    if (reason === null) return
+    setError('')
+    setSuccess('')
     try {
-      await API.patch(`/loans/${id}/reject`, { reason })
+      await API.patch(`/loans/${id}/resolve`, { action: 'RECHAZAR' })
       setSuccess(`Solicitud #${id} rechazada`)
       loadLoans()
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al rechazar la solicitud')
+      const detail = err.errors ? formatZodErrors(err.errors) : ''
+      setError(detail ? `${err.message}: ${detail}` : (err.message || 'Error al rechazar la solicitud'))
     }
   }
 
